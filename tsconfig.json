@@ -1,0 +1,1 @@
+{ "extends": "jive-abstract-resource-provider/tsconfig.json", "include": ["src", "test"] }
