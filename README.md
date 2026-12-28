@@ -33,7 +33,9 @@ This package extends [`jive-abstract-resource-provider`](https://www.npmjs.com/p
 
 Pool names allow `1` to `40` lowercase letters, digits, or inner dashes. Device and task IDs allow `1` to `128` ASCII letters, digits, dots, underscores, or dashes (never `*`, `/`, or `..`).
 
-`capabilities` are strictly hard matching requirements. `affinityKey` (on tasks) and `warmKeys` (on machines, capped at `MAX_WARM_KEYS = 32` unique keys) are optional soft routing hints: dispatch prefers a free eligible online machine whose `warmKeys` contains `affinityKey`, and falls back seamlessly to any other free eligible online machine when the warm peer is busy, draining, or offline.
+`capabilities` are strictly hard matching requirements. `affinityKey` (on tasks, matching `AFFINITY_KEY_PATTERN = /^[A-Za-z0-9._:/#-]{1,128}$/`, capped at `MAX_AFFINITY_KEY_LEN = 128` — such as `"open-empires/aoe2-in-browser#main"` mapped from a workflow's `affinityBranch`) and `warmKeys` (on machines, capped at `MAX_WARM_KEYS = 32` unique keys) are optional soft routing hints. Dispatch prefers a free eligible online machine whose `warmKeys` contains `affinityKey`, and falls back seamlessly to any other free eligible online machine when the warm peer is busy, draining, or offline.
+
+Workers advertise `warmKeys` lazily on `machine.register`, on `task.complete` (piggybacked in the completion mutation when warming a new key or evicting one, incurring zero extra calls), or on their slow `machine.heartbeat` — never via polling. When a machine frees a slot, queued tasks that have waited longer than `AFFINITY_STARVATION_GUARD_MS` (60 seconds) take strict FIFO order so hot affinity keys never starve cold tasks.
 
 ## Permissions
 

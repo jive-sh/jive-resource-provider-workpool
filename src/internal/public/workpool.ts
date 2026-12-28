@@ -18,6 +18,15 @@ export const DEFAULT_LEASE_MS = 120_000;
 export const DEFAULT_WATCH_LIMIT = 16;
 /** Maximum number of unique warm affinity keys a registered machine may advertise. */
 export const MAX_WARM_KEYS = 32;
+/** Maximum character length of a soft affinity key (e.g. `<repo>#<branch>`). */
+export const MAX_AFFINITY_KEY_LEN = 128;
+/** Wait-age threshold (60 s) past which queued tasks take strict FIFO order so soft affinity never starves cold tasks. */
+export const AFFINITY_STARVATION_GUARD_MS = 60_000;
+/** Allowed ASCII character set and length for soft affinity keys: `[A-Za-z0-9._:/#-]{1,128}`. */
+export const AFFINITY_KEY_PATTERN = /^[A-Za-z0-9._:/#-]{1,128}$/;
+
+/** Checks whether a string is a valid bounded soft affinity key (such as `open-empires/aoe2-in-browser#main`). */
+export const isValidAffinityKey = (key: string): boolean => AFFINITY_KEY_PATTERN.test(key);
 
 /** Pool names: 1 to 40 lowercase ASCII letters, digits, or inner dashes. */
 const POOL_NAME = /^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/;
@@ -409,6 +418,8 @@ export const workpool = defineResourceProvider({
             deviceId: v.string(),
             accountId: v.optional(v.string()),
             outcome: taskOutcome,
+            /** Optional updated bounded warm-key set (sent only when membership changed on this machine). */
+            warmKeys: v.optional(v.array(v.string())),
           },
           returns: v.object({
             status: v.literal("completed"),

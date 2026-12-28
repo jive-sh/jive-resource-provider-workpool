@@ -10,7 +10,18 @@ import {
   validateResourceProvider,
 } from "jive-abstract-resource-provider";
 import * as providerModule from "../src/index";
-import { DEFAULT_CLAIM_TIMEOUT_MS, DEFAULT_HEARTBEAT_TTL_MS, DEFAULT_LEASE_MS, MAX_WARM_KEYS, workpool, type WorkpoolComponentApi } from "../src/index";
+import {
+  AFFINITY_KEY_PATTERN,
+  AFFINITY_STARVATION_GUARD_MS,
+  DEFAULT_CLAIM_TIMEOUT_MS,
+  DEFAULT_HEARTBEAT_TTL_MS,
+  DEFAULT_LEASE_MS,
+  isValidAffinityKey,
+  MAX_AFFINITY_KEY_LEN,
+  MAX_WARM_KEYS,
+  workpool,
+  type WorkpoolComponentApi,
+} from "../src/index";
 
 const { pool, machine, task } = workpool.resourceTypes;
 
@@ -215,9 +226,25 @@ describe("native operation execution and affinity metadata", () => {
     expect(DEFAULT_CLAIM_TIMEOUT_MS).toBe(20_000);
     expect(DEFAULT_LEASE_MS).toBe(120_000);
     expect(MAX_WARM_KEYS).toBe(32);
+    expect(MAX_AFFINITY_KEY_LEN).toBe(128);
+    expect(AFFINITY_STARVATION_GUARD_MS).toBe(60_000);
   });
 
-  test("exposes optional soft affinityKey on task validators and bounded warmKeys on machine validators", () => {
+  test("validates bounded soft affinityKey characters and length", () => {
+    expect(isValidAffinityKey("open-empires/aoe2-in-browser#main")).toBe(true);
+    expect(isValidAffinityKey("jive-sh/workflow-platform#feat/affinity-branch")).toBe(true);
+    expect(isValidAffinityKey("repo:chaine")).toBe(true);
+    expect(isValidAffinityKey("a".repeat(MAX_AFFINITY_KEY_LEN))).toBe(true);
+    expect(AFFINITY_KEY_PATTERN.test("jive-sh/synced-skills#v1.2.3")).toBe(true);
+
+    expect(isValidAffinityKey("")).toBe(false);
+    expect(isValidAffinityKey("a".repeat(MAX_AFFINITY_KEY_LEN + 1))).toBe(false);
+    expect(isValidAffinityKey("open-empires/aoe2 main")).toBe(false);
+    expect(isValidAffinityKey("repo#branch\n")).toBe(false);
+    expect(isValidAffinityKey("repo#branch?x=1")).toBe(false);
+  });
+
+  test("exposes optional soft affinityKey on task validators and bounded warmKeys on machine and complete validators", () => {
     expect(task.spec.fields.affinityKey.isOptional).toBe("optional");
     expect(task.resource.fields.affinityKey.kind).toBe("union");
     expect(machine.spec.fields.warmKeys.isOptional).toBe("optional");
@@ -225,6 +252,7 @@ describe("native operation execution and affinity metadata", () => {
     expect(machine.changes.fields.warmKeys.isOptional).toBe("optional");
     expect(machine.operations.register.args.warmKeys.isOptional).toBe("optional");
     expect(machine.operations.heartbeat.args.warmKeys.isOptional).toBe("optional");
+    expect(task.operations.complete.args.warmKeys.isOptional).toBe("optional");
   });
 });
 
