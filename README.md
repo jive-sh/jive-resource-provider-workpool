@@ -57,7 +57,7 @@ Connectors must additionally enforce per-device ownership on every `work` operat
 
 ## Operations and Convex Execution Modes
 
-Every custom operation declares its native Convex `execution` mode (`"mutation"` or `"query"`) directly on its `OperationDefinition` (with `watchable: true` on `task.watch`) using `jive-abstract-resource-provider@0.7.0`:
+Every custom operation declares its native Convex `execution` mode (`"mutation"` or `"query"`) directly on its `OperationDefinition` (with `watchable: true` on `task.watch`) using `jive-abstract-resource-provider@0.13.0`:
 
 | Resource Type | Operation | Execution | Watchable | Authorize On |
 | --- | --- | --- | --- | --- |
@@ -91,7 +91,7 @@ The default Convex-native implementation is [`jive-connector-workpool-convex`](.
 bun install
 bun test
 bun run validate
-bun run jive:cicd:get-config
+bun run jive:cicd:build:plan
 bun run jive:cicd:build
 bun run jive:cicd:audit
 ```

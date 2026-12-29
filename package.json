@@ -3,10 +3,10 @@
   "license": "MIT",
   "name": "jive-resource-provider-workpool",
   "description": "The Jive workpool resource provider declares worker pools, per-device machine registration with slow heartbeats, and reactive task assignment with soft affinity routing, claim deadlines, and active leases.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "scripts": {
-    "jive:cicd:get-config": "jive-resource-provider cicd get-config",
+    "jive:cicd:build:plan": "jive-resource-provider cicd build-plan",
     "jive:cicd:build": "jive-resource-provider cicd build",
     "jive:cicd:audit": "jive-resource-provider cicd audit",
     "jive:cicd:deploy:plan": "jive-resource-provider cicd deploy-plan",
@@ -20,7 +20,7 @@
     "provenance": true
   },
   "dependencies": {
-    "jive-abstract-resource-provider": "0.7.0"
+    "jive-abstract-resource-provider": "0.13.0"
   },
   "peerDependencies": {
     "convex": "^1.48.0",
@@ -34,23 +34,6 @@
     "typescript": "^5.9.3"
   },
   "jive": {
-    "cicd": {
-      "deploy": {
-        "verb": "Publish Tag",
-        "branches": {
-          "main": [
-            "latest"
-          ]
-        },
-        "previews": false,
-        "sequentially": true
-      },
-      "runsOnPullRequests": true,
-      "runsOn": "ubuntu-latest",
-      "requiredSecrets": [
-        "NPM_TOKEN"
-      ]
-    },
     "library": {
       "daemons": [],
       "copy": [
