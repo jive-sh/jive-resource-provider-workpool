@@ -136,9 +136,18 @@ export const poolChanges = v.object({
   defaultLeaseMs: v.optional(v.number()),
 });
 
+/**
+ * Whose machine it is: given by the organization's own code from the caller it verified, never by the worker. Each
+ * identity that must not act for another gets its own owner, such as a person's account holder (`account:<id>`) for a
+ * laptop and the cloud worker's own identity for a cloud machine. The connector keeps the owner with the machine when it
+ * first registers and with each task assigned to it, and refuses every other owner's call on either.
+ */
+const ownedBy = { owner: v.string() };
+
 export const machineSpec = v.object({
   pool: v.string(),
   deviceId: v.string(),
+  ...ownedBy,
   /** Account owning the machine when registered by a local user daemon; absent for cloud machines. */
   accountId: v.optional(v.string()),
   hostKind,
@@ -310,6 +319,7 @@ export const workpool = defineResourceProvider({
           ...workInPool,
           args: {
             deviceId: v.string(),
+            ...ownedBy,
             accountId: v.optional(v.string()),
             hostKind,
             maxConcurrent: v.number(),
@@ -325,6 +335,7 @@ export const workpool = defineResourceProvider({
         heartbeat: {
           ...workOnMachine,
           args: {
+            ...ownedBy,
             accountId: v.optional(v.string()),
             hostKind: v.optional(hostKind),
             maxConcurrent: v.optional(v.number()),
@@ -340,7 +351,7 @@ export const workpool = defineResourceProvider({
         },
         drain: {
           ...workOnMachine,
-          args: { accountId: v.optional(v.string()) },
+          args: { ...ownedBy, accountId: v.optional(v.string()) },
           returns: v.object({
             status: v.literal("draining"),
             machine: machineResource,
@@ -348,7 +359,7 @@ export const workpool = defineResourceProvider({
         },
         unregister: {
           ...workOnMachine,
-          args: { accountId: v.optional(v.string()) },
+          args: { ...ownedBy, accountId: v.optional(v.string()) },
           returns: v.object({
             status: v.literal("offline"),
             machine: machineResource,
@@ -406,6 +417,7 @@ export const workpool = defineResourceProvider({
           authorizeOn: "createdIn",
           args: {
             deviceId: v.string(),
+            ...ownedBy,
             accountId: v.optional(v.string()),
             limit: v.optional(v.number()),
           },
@@ -418,6 +430,7 @@ export const workpool = defineResourceProvider({
           ...workOnTask,
           args: {
             deviceId: v.string(),
+            ...ownedBy,
             accountId: v.optional(v.string()),
             leaseMs: v.optional(v.number()),
           },
@@ -427,6 +440,7 @@ export const workpool = defineResourceProvider({
           ...workOnTask,
           args: {
             deviceId: v.string(),
+            ...ownedBy,
             accountId: v.optional(v.string()),
             leaseMs: v.optional(v.number()),
           },
@@ -436,6 +450,7 @@ export const workpool = defineResourceProvider({
           ...workOnTask,
           args: {
             deviceId: v.string(),
+            ...ownedBy,
             accountId: v.optional(v.string()),
             outcome: taskOutcome,
             /** Optional updated bounded warm-key set (sent only when membership changed on this machine). */
@@ -451,6 +466,7 @@ export const workpool = defineResourceProvider({
           ...workOnTask,
           args: {
             deviceId: v.string(),
+            ...ownedBy,
             accountId: v.optional(v.string()),
             error: v.string(),
             retryable: v.optional(v.boolean()),
