@@ -3,7 +3,7 @@
   "license": "MIT",
   "name": "jive-resource-provider-workpool",
   "description": "The Jive workpool resource provider declares worker pools, per-device machine registration with slow heartbeats, and reactive task assignment with soft affinity routing, claim deadlines, and active leases.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "jive:cicd:build:plan": "jive-resource-provider cicd build-plan",

@@ -21,6 +21,8 @@ jive org chaine on workpool.task watch \
   --device-id macbook-pro-1
 ```
 
+Neither call names an `owner`: the organization's code adds it from the signed-in caller before it calls the connector ([Permissions](#permissions)).
+
 This package extends [`jive-abstract-resource-provider`](https://www.npmjs.com/package/jive-abstract-resource-provider) and has zero dependencies on other resource providers. The provider definition lives in [`src/internal/public/workpool.ts`](./src/internal/public/workpool.ts).
 
 ## Resource Types
@@ -53,7 +55,9 @@ Permissions separate pool administration, task submission, and worker execution 
 | `task` | `read` | `get`, `list` |
 | `task` | `administer` | `update`, `remove`, `reassignExpired` |
 
-Connectors must additionally enforce per-device ownership on every `work` operation: a device can only heartbeat, drain, unregister, watch, claim, renew, complete, or fail records belonging to its own `(ownerHolder, accountId, deviceId)`.
+A `work` permission covers every machine in the pool, so it can't say whose machine a call is about. Every call about one machine or its tasks therefore carries an `owner` string: `machine.create` (in its spec), `register`, `heartbeat`, `drain`, `unregister`, `watch`, `claim`, `renewLease`, `complete` and `fail`. The organization's own code fills `owner` from the caller it verified, never from anything the worker sends. It gives each identity that must not act for another its own owner: a person's account holder (`account:<id>`) for their laptop, and each cloud worker its own identity, never one value for every cloud worker of the organization.
+
+Connectors keep `owner` (as `ownerHolder`) with a machine when it first registers, and with each task assigned to it (as `assignedOwnerHolder`). They refuse a call whose `owner`, `accountId` or `deviceId` differs from the stored ones. The refusal changes nothing and reads the same whether the machine or task is someone else's or doesn't exist. A `register` on a new device ID records the caller's owner. A `register` on a device ID another owner holds is refused, so only the pool's administrator (`machine.remove`) frees that ID.
 
 ## Operations and Convex Execution Modes
 

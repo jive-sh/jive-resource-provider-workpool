@@ -153,6 +153,28 @@ describe("permissions and authorization separation", () => {
     expect(task.operations.reassignExpired).toMatchObject({ requires: "administer", authorizeOn: "createdIn" });
   });
 
+  test.each([
+    { name: "machine.register", args: machine.operations.register.args },
+    { name: "machine.heartbeat", args: machine.operations.heartbeat.args },
+    { name: "machine.drain", args: machine.operations.drain.args },
+    { name: "machine.unregister", args: machine.operations.unregister.args },
+    { name: "task.watch", args: task.operations.watch.args },
+    { name: "task.claim", args: task.operations.claim.args },
+    { name: "task.renewLease", args: task.operations.renewLease.args },
+    { name: "task.complete", args: task.operations.complete.args },
+    { name: "task.fail", args: task.operations.fail.args },
+    { name: "machine.create's spec", args: machine.spec.fields },
+  ])("$name takes the machine's owner as a required string", ({ args }) => {
+    expect(args.owner).toMatchObject({ kind: "string", isOptional: "required" });
+  });
+
+  test("only calls about a machine or its tasks take an owner", () => {
+    expect(Object.keys(task.operations.enqueue.args)).toEqual(["spec"]);
+    expect(Object.keys(task.operations.cancel.args)).toEqual(["reason"]);
+    expect(Object.keys(task.operations.reassignExpired.args).sort()).toEqual(["limit", "now"]);
+    expect(Object.keys(task.spec.fields)).not.toContain("owner");
+  });
+
   test("every resource type declares non-empty permissionCapabilities covering all of its permissions and empty events", () => {
     for (const resourceType of Object.values(workpool.resourceTypes)) {
       const capabilities: Readonly<Record<string, ReadonlyArray<string>>> = resourceType.permissionCapabilities;
@@ -196,6 +218,7 @@ describe("createdIn, listedIn, and idAfterChanges", () => {
     const sampleMachineSpec = {
       pool: "skill-refinement",
       deviceId: "macbook-1",
+      owner: "account:alex",
       hostKind: "local" as const,
       maxConcurrent: 2,
       capabilities: { workflows: ["skill-refinement@1.0.0"], models: [], tools: ["bun"], labels: {} },
@@ -357,6 +380,12 @@ describe("jive-abstract-resource-provider contract validation", () => {
     expectTypeOf<FunctionArgs<Machines["unregister"]>["caller"]>().toEqualTypeOf<Caller>();
     expectTypeOf<FunctionArgs<Machines["unregister"]>["id"]>().toEqualTypeOf<string>();
     expectTypeOf<FunctionArgs<Machines["unregister"]>["accountId"]>().toEqualTypeOf<UnregisterArgs>();
+    expectTypeOf<FunctionArgs<Machines["unregister"]>["owner"]>().toEqualTypeOf<string>();
+    expectTypeOf<FunctionArgs<Machines["register"]>["owner"]>().toEqualTypeOf<string>();
+    expectTypeOf<FunctionArgs<Machines["create"]>["spec"]["owner"]>().toEqualTypeOf<string>();
+    expectTypeOf<FunctionArgs<Tasks["watch"]>["owner"]>().toEqualTypeOf<string>();
+    expectTypeOf<FunctionArgs<Tasks["claim"]>["owner"]>().toEqualTypeOf<string>();
+    expectTypeOf<FunctionArgs<Tasks["complete"]>["owner"]>().toEqualTypeOf<string>();
     expectTypeOf<FunctionArgs<Tasks["watch"]>["deviceId"]>().toEqualTypeOf<string>();
     expectTypeOf<FunctionArgs<Tasks["reassignExpired"]>["id"]>().toEqualTypeOf<string>();
     expectTypeOf<FunctionReturnType<Tasks["cancel"]>>().toMatchTypeOf<{ status: "cancelled" } | { status: "refused"; reason: string }>();
