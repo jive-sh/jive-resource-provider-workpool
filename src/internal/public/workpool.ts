@@ -267,8 +267,13 @@ export const workpool = defineResourceProvider({
       listedIn: "everything",
       idAfterChanges: () => "unchanged",
       permissions: ["read", "administer"],
+      permissionCapabilities: {
+        read: ["Read pool configuration (heartbeat TTL, claim timeout, and default lease)", "List available workpools"],
+        administer: ["Create and delete workpools", "Update pool heartbeat TTL, claim deadline, and default lease settings"],
+      },
       requires: { create: "administer", get: "read", list: "read", update: "administer", remove: "administer" },
       operations: {},
+      events: {},
     }),
     machine: defineResourceType({
       module: "machines",
@@ -291,6 +296,14 @@ export const workpool = defineResourceProvider({
       },
       idAfterChanges: () => "unchanged",
       permissions: ["work", "read", "administer"],
+      permissionCapabilities: {
+        work: [
+          "Register worker machines in a pool and advertise capabilities and warm affinity keys",
+          "Send liveness heartbeats and drain or unregister the machine",
+        ],
+        read: ["Read machine status, capacity, capabilities, and liveness", "List registered machines in a pool"],
+        administer: ["Update machine status, concurrency limits, capabilities, or warm keys", "Remove machine records from a pool"],
+      },
       requires: { create: "work", get: "read", list: "read", update: "administer", remove: "administer" },
       operations: {
         register: {
@@ -343,6 +356,7 @@ export const workpool = defineResourceProvider({
           }),
         },
       },
+      events: {},
     }),
     task: defineResourceType({
       module: "tasks",
@@ -365,6 +379,12 @@ export const workpool = defineResourceProvider({
       },
       idAfterChanges: () => "unchanged",
       permissions: ["enqueue", "work", "read", "administer"],
+      permissionCapabilities: {
+        enqueue: ["Enqueue new workflow tasks into a pool", "Cancel queued or in-progress tasks"],
+        work: ["Watch for tasks assigned to a worker device", "Claim assigned tasks, renew active leases, and report task completion or failure"],
+        read: ["Read task state, assignment, lease deadlines, and outcomes", "List tasks in a pool"],
+        administer: ["Update task priority or requirements and remove task records", "Reassign tasks with expired claims, leases, or offline machines"],
+      },
       requires: { create: "enqueue", get: "read", list: "read", update: "administer", remove: "administer" },
       operations: {
         enqueue: {
@@ -467,6 +487,7 @@ export const workpool = defineResourceProvider({
           }),
         },
       },
+      events: {},
     }),
   },
 });

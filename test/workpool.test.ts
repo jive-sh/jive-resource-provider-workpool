@@ -152,6 +152,38 @@ describe("permissions and authorization separation", () => {
     expect(task.operations.fail).toMatchObject({ requires: "work", authorizeOn: "resource" });
     expect(task.operations.reassignExpired).toMatchObject({ requires: "administer", authorizeOn: "createdIn" });
   });
+
+  test("every resource type declares non-empty permissionCapabilities covering all of its permissions and empty events", () => {
+    for (const resourceType of Object.values(workpool.resourceTypes)) {
+      const capabilities: Readonly<Record<string, ReadonlyArray<string>>> = resourceType.permissionCapabilities;
+      const entries = Object.entries(capabilities);
+      expect(entries.map(([permission]) => permission)).toEqual([...resourceType.permissions]);
+      for (const [, bullets] of entries) {
+        expect(bullets.length).toBeGreaterThan(0);
+        for (const bullet of bullets) expect(bullet.trim().length).toBeGreaterThan(0);
+      }
+      expect(resourceType.events).toEqual({});
+    }
+
+    expect(pool.permissionCapabilities).toEqual({
+      read: ["Read pool configuration (heartbeat TTL, claim timeout, and default lease)", "List available workpools"],
+      administer: ["Create and delete workpools", "Update pool heartbeat TTL, claim deadline, and default lease settings"],
+    });
+    expect(machine.permissionCapabilities).toEqual({
+      work: [
+        "Register worker machines in a pool and advertise capabilities and warm affinity keys",
+        "Send liveness heartbeats and drain or unregister the machine",
+      ],
+      read: ["Read machine status, capacity, capabilities, and liveness", "List registered machines in a pool"],
+      administer: ["Update machine status, concurrency limits, capabilities, or warm keys", "Remove machine records from a pool"],
+    });
+    expect(task.permissionCapabilities).toEqual({
+      enqueue: ["Enqueue new workflow tasks into a pool", "Cancel queued or in-progress tasks"],
+      work: ["Watch for tasks assigned to a worker device", "Claim assigned tasks, renew active leases, and report task completion or failure"],
+      read: ["Read task state, assignment, lease deadlines, and outcomes", "List tasks in a pool"],
+      administer: ["Update task priority or requirements and remove task records", "Reassign tasks with expired claims, leases, or offline machines"],
+    });
+  });
 });
 
 describe("createdIn, listedIn, and idAfterChanges", () => {
@@ -279,6 +311,22 @@ describe("jive-abstract-resource-provider contract validation", () => {
 
     const published = Schema.encodeSync(ResourceProviderManifestSchema)(manifest);
     expect(Schema.decodeUnknownSync(ResourceProviderManifestSchema, { onExcessProperty: "error" })(published)).toEqual(manifest);
+
+    expect(manifest.resourceTypes.map(({ name, permissionCapabilities, events }) => ({ name, permissionCapabilities, events }))).toEqual([
+      { name: "pool", permissionCapabilities: Option.some(pool.permissionCapabilities), events: Option.none() },
+      { name: "machine", permissionCapabilities: Option.some(machine.permissionCapabilities), events: Option.none() },
+      { name: "task", permissionCapabilities: Option.some(task.permissionCapabilities), events: Option.none() },
+    ]);
+    const publishedCapabilities = published.resourceTypes.map((rt) => ({
+      name: rt.name,
+      permissionCapabilities: Option.fromUndefinedOr(rt.permissionCapabilities),
+      events: Option.fromUndefinedOr(rt.events),
+    }));
+    expect(publishedCapabilities).toEqual([
+      { name: "pool", permissionCapabilities: Option.some(pool.permissionCapabilities), events: Option.none() },
+      { name: "machine", permissionCapabilities: Option.some(machine.permissionCapabilities), events: Option.none() },
+      { name: "task", permissionCapabilities: Option.some(task.permissionCapabilities), events: Option.none() },
+    ]);
   });
 
   test("validateResourceProvider succeeds directly on workpool", () => {
